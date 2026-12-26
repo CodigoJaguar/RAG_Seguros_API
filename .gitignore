@@ -1,0 +1,22 @@
+# Secretos y entorno local (NUNCA subir a GitHub)
+.env
+.env.*
+!.env.example
+
+# Entorno virtual y caches de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
