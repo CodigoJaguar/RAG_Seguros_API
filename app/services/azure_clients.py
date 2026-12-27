@@ -58,13 +58,21 @@ class AzureOpenAIService:
     def chat_completion(self, messages: list[dict[str, str]]) -> str:
         client = self._get_client()
         deployment = self._settings.azure_openai_chat_deployment
+        is_reasoning_family = deployment.lower().startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
         kwargs: dict[str, Any] = {
             "model": deployment,
             "messages": messages,
         }
         # Los modelos de la familia gpt-5 / gpt-6 / o-series usan solo la temperatura por defecto
-        if not deployment.lower().startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")):
+        if not is_reasoning_family:
             kwargs["temperature"] = self._settings.rag_temperature
+
+        # Techo tecnico de tokens de salida (si es > 0)
+        if self._settings.rag_max_completion_tokens > 0:
+            if is_reasoning_family:
+                kwargs["max_completion_tokens"] = self._settings.rag_max_completion_tokens
+            else:
+                kwargs["max_tokens"] = self._settings.rag_max_completion_tokens
 
         response = client.chat.completions.create(**kwargs)
         return (response.choices[0].message.content or "").strip()

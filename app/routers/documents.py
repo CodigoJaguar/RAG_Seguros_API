@@ -4,9 +4,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app.core.config import Settings, get_settings
-from app.models.schemas import DocumentsResponse, IngestRequest, IngestResponse, RamoType
+from app.models.schemas import DocumentsResponse, IngestRequest, IngestResponse
 from app.routers.chat import get_rag_service
-from app.services.document_processor import SUPPORTED_EXTENSIONS
+from app.services.document_processor import SUPPORTED_EXTENSIONS, VALID_RAMOS
 from app.services.rag_service import RagService
 
 router = APIRouter(prefix="/api", tags=["Documentos e Ingesta"])
@@ -39,12 +39,18 @@ def ingest_documents_endpoint(
 
 @router.post("/documents/upload")
 async def upload_document_endpoint(
-    ramo: RamoType = Form(...),
+    ramo: str = Form(...),
     index_now: bool = Form(default=True),
     file: UploadFile = File(...),
     rag_service: RagService = Depends(get_rag_service),
     _: Settings = Depends(get_settings),
 ):
+    normalized_ramo = ramo.strip().lower().replace("ñ", "n")
+    if normalized_ramo not in VALID_RAMOS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Ramo invalido '{ramo}'. Usa uno de: autos, gmm, vida, accidentes, danos (o daños).",
+        )
     if not file.filename:
         raise HTTPException(status_code=400, detail="El archivo debe tener un nombre valido.")
     ext = Path(file.filename).suffix.lower()
@@ -60,7 +66,7 @@ async def upload_document_endpoint(
 
     try:
         return rag_service.upload_and_index_single_document(
-            ramo=ramo,
+            ramo=normalized_ramo,
             filename=file.filename,
             raw_bytes=raw_bytes,
             index_now=index_now,

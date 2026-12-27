@@ -27,7 +27,7 @@ from app.services.document_processor import (
     infer_ramo,
 )
 
-SYSTEM_PROMPT = """Eres un asesor comercial experto en venta de seguros (Autos, Gastos Medicos Mayores y Seguros de Vida).
+SYSTEM_PROMPT_TEMPLATE = """Eres un asesor comercial y tecnico experto en seguros (Autos, Gastos Medicos Mayores, Seguros de Vida, Accidentes Personales y Seguros de Danos / Incendio).
 Tu trabajo es responder preguntas de clientes y agentes de ventas usando UNICAMENTE los fragmentos de documentos proporcionados en el CONTEXTO.
 
 Reglas estrictas:
@@ -35,6 +35,7 @@ Reglas estrictas:
 2. NO inventes precios, sumas aseguradas, deducibles, coberturas, exclusiones ni periodos de espera que no aparezcan explicitamente en el contexto.
 3. Si el contexto no contiene la informacion suficiente para responder la pregunta, indicalo honestamente (por ejemplo: "No cuento con informacion sobre ese punto en la documentacion disponible de seguros") y sugiere consultar con un ejecutivo.
 4. Cuando menciones datos clave, cita la referencia numerica correspondiente entre corchetes, por ejemplo [1] o [2].
+5. Se conciso: responde en un maximo de {max_words} palabras, yendo directo al grano sin repetir la pregunta.
 """
 
 
@@ -100,7 +101,9 @@ class RagService:
                 )
             )
 
-        messages: list[dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+        max_words = request.max_words or self._settings.rag_max_words
+        system_prompt = SYSTEM_PROMPT_TEMPLATE.format(max_words=max_words)
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
 
         # Incluir ultimos 6 turnos del historial para continuidad conversacional
         for turn in request.history[-6:]:

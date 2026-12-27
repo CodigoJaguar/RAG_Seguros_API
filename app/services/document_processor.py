@@ -11,7 +11,7 @@ import re
 from pypdf import PdfReader
 
 SUPPORTED_EXTENSIONS = {".txt", ".pdf"}
-VALID_RAMOS = {"autos", "gmm", "vida"}
+VALID_RAMOS = {"autos", "gmm", "vida", "accidentes", "danos"}
 
 
 @dataclass(frozen=True)
@@ -26,8 +26,8 @@ class DocumentChunk:
 
 
 def infer_ramo(relative_path: str) -> str:
-    """Infiere el ramo (autos, gmm, vida) a partir de la carpeta o nombre del archivo."""
-    normalized = relative_path.replace("\\", "/").lower()
+    """Infiere el ramo (autos, gmm, vida, accidentes, danos) a partir de la carpeta o nombre del archivo."""
+    normalized = relative_path.replace("\\", "/").lower().replace("ñ", "n")
     parts = [p for p in normalized.split("/") if p]
     for part in parts[:-1]:
         if part in VALID_RAMOS:
@@ -35,8 +35,12 @@ def infer_ramo(relative_path: str) -> str:
     filename = parts[-1] if parts else normalized
     if "auto" in filename or "coche" in filename or "vehic" in filename:
         return "autos"
-    if "gmm" in filename or "medic" in filename or "salud" in filename:
+    if "gmm" in filename or "medic" in filename or "salud" in filename or "keralty" in filename:
         return "gmm"
+    if "accident" in filename:
+        return "accidentes"
+    if "dano" in filename or "incendio" in filename:
+        return "danos"
     if "vida" in filename or "fallec" in filename:
         return "vida"
     return "general"

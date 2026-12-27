@@ -1,8 +1,8 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-RamoType = Literal["autos", "gmm", "vida"]
+RamoType = Literal["autos", "gmm", "vida", "accidentes", "danos"]
 FileType = Literal["txt", "pdf"]
 
 
@@ -15,13 +15,27 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=2, max_length=2000, description="Pregunta del usuario sobre seguros.")
     ramo: RamoType | None = Field(
         default=None,
-        description="Filtro opcional por ramo: autos, gmm o vida. Si se omite, busca en todos.",
+        description="Filtro opcional por ramo: autos, gmm, vida, accidentes o danos (acepta 'daños'). Si se omite, busca en todos.",
     )
     history: list[HistoryMessage] = Field(
         default_factory=list,
         description="Historial reciente de la conversacion para mantener contexto.",
     )
     top_k: int | None = Field(default=None, ge=1, le=10)
+    max_words: int | None = Field(
+        default=None,
+        ge=20,
+        le=1000,
+        description="Limite maximo aproximado de palabras en la respuesta (por defecto 120).",
+    )
+
+    @field_validator("ramo", mode="before")
+    @classmethod
+    def normalize_ramo(cls, value: str | None) -> str | None:
+        if isinstance(value, str):
+            cleaned = value.strip().lower().replace("ñ", "n")
+            return cleaned or None
+        return value
 
 
 class Citation(BaseModel):

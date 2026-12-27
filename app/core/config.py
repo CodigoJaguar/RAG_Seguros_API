@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     rag_chunk_size: int = 1200
     rag_chunk_overlap: int = 200
     rag_temperature: float = 0.1
+    rag_max_words: int = 120
+    rag_max_completion_tokens: int = 1200
 
     @property
     def cors_origins_list(self) -> list[str]:
